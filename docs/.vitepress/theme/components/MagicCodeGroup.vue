@@ -295,6 +295,7 @@ function checkTab(index: number) {
 .custom-diff-add {
   color: var(--vp-code-line-diff-add-symbol-color);
   background-color: var(--vp-code-line-diff-add-color);
+  z-index: -1;
 }
 
 .custom-diff-add::before {
@@ -306,6 +307,7 @@ function checkTab(index: number) {
 .custom-diff-reduce {
   color: var(--vp-code-line-diff-remove-symbol-color);
   background-color: var(--vp-code-line-diff-remove-color);
+  z-index: -1;
 }
 
 .custom-diff-reduce::before {
@@ -316,14 +318,17 @@ function checkTab(index: number) {
 
 .custom-highlighted {
   background-color: var(--vp-code-line-highlight-color);
+  z-index: -1;
 }
 
 .custom-warning {
   background-color: var(--vp-code-line-warning-color);
+  z-index: -1;
 }
 
 .custom-error {
   background-color: var(--vp-code-line-error-color);
+  z-index: -1;
 }
 
 .custom-unfocused {
@@ -343,6 +348,7 @@ function checkTab(index: number) {
   position: relative;
   background-color: var(--vp-code-block-bg);
   border-radius: 0 0 8px 8px;
+  z-index: -100;
 }
 
 @media (max-width: 640px) {
@@ -374,6 +380,7 @@ function checkTab(index: number) {
   font-size: var(--vp-code-font-size);
   font-family: var(--vp-font-family-mono), serif;
   line-height: var(--vp-code-line-height);
+  z-index: -100;
 }
 
 :deep(.shiki-magic-move-container.has-line-numbers) {
