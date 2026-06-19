@@ -58,9 +58,9 @@ jobs:
         with:
           url: ${{ secrets.ONEPANEL_URL }}
           token: ${{ secrets.ONEPANEL_TOKEN }}
-          action: runScript
+          action: runCronjob
           params: |
-            name=更新 www.ztxy666.cn
+            name=更新www.ztxy666.cn
 
   deploy:
     environment:
