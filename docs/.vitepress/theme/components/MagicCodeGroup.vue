@@ -267,6 +267,7 @@ function checkTab(index: number) {
   margin-top: 20px;
   margin-left: 0;
   width: 100%;
+  pointer-events: none;
 }
 
 .custom-line {
@@ -332,11 +333,15 @@ function checkTab(index: number) {
 }
 
 .custom-unfocused {
+  z-index: 2;
   backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
 }
 
 .magic-code-blocks:hover .custom-unfocused {
   opacity: 0;
+  backdrop-filter: blur(0px);
+  -webkit-backdrop-filter: blur(0px);
 }
 
 .magic-code-group {
@@ -348,7 +353,7 @@ function checkTab(index: number) {
   position: relative;
   background-color: var(--vp-code-block-bg);
   border-radius: 0 0 8px 8px;
-  z-index: -100;
+  z-index: 0;
 }
 
 @media (max-width: 640px) {
@@ -369,6 +374,7 @@ function checkTab(index: number) {
   line-height: var(--vp-code-line-height);
   position: absolute;
   width: 32px;
+  z-index: 1;
 }
 
 :deep(.shiki-magic-move-container) {
@@ -380,12 +386,11 @@ function checkTab(index: number) {
   font-size: var(--vp-code-font-size);
   font-family: var(--vp-font-family-mono), serif;
   line-height: var(--vp-code-line-height);
-  z-index: -100;
+  z-index: 1;
 }
 
 :deep(.shiki-magic-move-container.has-line-numbers) {
   padding-left: 60px;
-  z-index: 1;
 }
 
 span.lang {
