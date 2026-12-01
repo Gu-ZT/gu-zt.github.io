@@ -10,15 +10,17 @@ import CheckBox from '@theme/components/elements/CheckBox.vue'
 
 # Magic Code Group
 
-## 简介
+## 为什么做这个组件
 
-Magic Code Group 是一个为 VitePress 博客定制的代码展示组件，它结合了代码分组和动画过渡效果，提供了优雅的代码展示体验。
+VitePress 自带的 `:::code-group` 用来切换多个文件很方便，但点 Tab 切换时内容是生硬跳变的。如果我想对比同一段代码的重构前后（比如从 Java 21 简化到 Java 25，或者从普通写法改成异步写法），直接切过去很难一眼看出哪几行变了。
 
-## 核心功能
+**Magic Code Group** 就是为了解决这个需求写的自定义组件：保持 VitePress 原生代码块的外观和指令习惯，底层接入 `shiki-magic-move`，让切换 Tab 时的代码增删改带上平滑的过渡动画。
+
+## 实现方式
 
 ### 1. 自定义容器语法
 
-通过 `markdown-it-container` 插件，扩展了 Markdown 语法，支持 `:::magic-code-group` 容器：
+通过 `markdown-it-container` 扩展了一个 `:::magic-code-group` 容器，写法和 VitePress 原生 `:::code-group` 保持一致：
 
 ````markdown
 :::magic-code-group
@@ -35,25 +37,18 @@ function add(a, b) {
 :::
 ````
 
-### 2. 配置解析（config.mts）
+### 2. Markdown 解析（config.mts）
 
-在 [config.mts](https://github.com/Gu-ZT/gu-zt.github.io/docs/.vitepress/config.mts) 中实现了自定义容器的解析逻辑：
+在 [config.mts](https://github.com/Gu-ZT/gu-zt.github.io/docs/.vitepress/config.mts) 里拦截 `:::magic-code-group` 容器，把里面的各个 fence 代码块提取出来：
 
-#### 代码块信息提取
-
-- **语言识别**：从 fence info 中提取语言类型（如 `ts`、`js`）
-- **文件名解析**：支持 `[filename]` 语法指定标签页名称
+- **语言识别**：从 fence info 里解析语言名（如 `ts`、`js`）
+- **标签名解析**：提取 `[filename]` 作为 Tab 标题
 - **行号配置**：
   - `:line-numbers` - 显示行号
   - `:no-line-numbers` - 隐藏行号
-  - `:line-numbers=10` - 从指定行号开始
+  - `:line-numbers=10` - 指定起始行号
 
-#### 数据编码
-
-解析后的代码块数据会被：
-1. 序列化为 JSON
-2. 转换为十六进制字符串
-3. 作为 `files-data` 属性传递给组件
+提取完成后把数组序列化成 JSON，再转成十六进制字符串挂到 `<MagicCodeGroup files-data="...">` 上。选 Hex 编码主要是为了省心——代码里经常有双引号、单引号、尖括号和反斜杠，直接塞进 HTML 属性很容易破坏模板解析，转成纯十六进制字符最安全。
 
 ```typescript
 const jsonStr = JSON.stringify(codeBlocks)
@@ -61,11 +56,9 @@ const base64Data = Buffer.from(jsonStr).toString('hex')
 return `<MagicCodeGroup files-data="${base64Data}">`
 ```
 
-### 3. Vue 组件实现（MagicCodeGroup.vue）
+### 3. Vue 组件渲染（MagicCodeGroup.vue）
 
-[MagicCodeGroup.vue](https://github.com/Gu-ZT/gu-zt.github.io/docs/.vitepress/theme/components/MagicCodeGroup.vue) 组件负责渲染和交互：
-
-#### 核心特性
+[MagicCodeGroup.vue](https://github.com/Gu-ZT/gu-zt.github.io/docs/.vitepress/theme/components/MagicCodeGroup.vue) 收到 `files-data` 后在前端完成解码与高亮渲染：
 
 **数据解码**
 ```javascript
@@ -78,37 +71,21 @@ function decodeHex(hex) {
 }
 ```
 
-**动画高亮**
-- 使用 `shiki` 进行语法高亮
-- 使用 `shiki-magic-move` 实现切换动画
-- 支持亮色/暗色主题自动切换
+渲染部分的核心逻辑：
+- 用 `shiki` 按当前代码块实际用到的语言按需创建高亮器（避免一次性加载所有语言包拖慢页面），并联动 VitePress 的亮/暗主题切换；
+- 用 `shiki-magic-move` 在切换 Tab 时计算 Token 差异并播放 600ms 过渡动画；
+- 自己补了一层行号栏、复制按钮以及行高亮 / Diff / Focus / Warning / Error 遮罩层，尽量对齐 VitePress 原生代码块的样式和交互细节。
 
-**行号显示**
-- 支持自定义起始行号
-- 左侧固定位置显示
-- 与代码内容对齐
+## 依赖技术
 
-**交互功能**
-- Tab 切换不同文件
-- 一键复制代码
-- 复制成功提示动画
+- **markdown-it-container** - 扩展自定义 Markdown 容器
+- **Shiki** - 语法高亮
+- **shiki-magic-move** - 代码 Token 级切换动画
+- **Vue 3** / **VitePress**
 
-#### 样式设计
+## 使用示例与效果对比
 
-- 遵循 VitePress 原生代码块样式
-- 支持深色/浅色主题
-- 复制按钮悬浮显示
-- 流畅的过渡动画（600ms）
-
-## 技术栈
-
-- **markdown-it-container** - Markdown 容器扩展
-- **Shiki** - 语法高亮引擎
-- **shiki-magic-move** - 代码切换动画
-- **Vue 3** - 组件框架
-- **VitePress** - 文档框架
-
-## 使用示例
+下面每组都把 `:::magic-code-group` 和 VitePress 原生 `:::code-group` 放在一起，方便对照效果。
 
 ### 基础用法
 
@@ -184,7 +161,7 @@ console.log(config.title)
 
 :::
 
-### 带行号
+### 带行号与起始行控制
 
 ````markdown
 :::magic-code-group
@@ -246,15 +223,7 @@ console.log('No line numbers')
 
 :::
 
-## 实现亮点
-
-1. **无缝集成**：完全遵循 VitePress 原生代码块样式规范
-2. **性能优化**：按需加载高亮器，仅初始化使用到的语言
-3. **用户体验**：平滑的动画过渡，直观的交互反馈
-4. **灵活配置**：支持行号、主题、语言等多维度定制
-5. **数据安全**：采用十六进制编码避免特殊字符干扰
-
-## 工作流程
+## 处理流程
 
 ```mermaid
 graph LR
@@ -269,7 +238,7 @@ graph LR
     I --> J[用户交互]
 ```
 
-## ~~待实现~~ 已实现
+## ~~待实现~~ 已实现指令
 
 ### 概览
 
@@ -565,7 +534,7 @@ export default {
 ```
 :::
 
-## 总结
+## 几点实现上的注意点
 
-Magic Code Group 通过自定义 Markdown 容器和 Vue 组件的配合，实现了一个功能丰富、体验优雅的代码展示解决方案。它不仅保留了 VitePress
-原生代码块的所有优点，还增加了多文件切换和动画效果，特别适合展示多个相关代码文件或代码演进过程。
+- **装饰层独立于动画 DOM**：`shiki-magic-move` 切换时内部节点会重新定位，所以行高亮、Diff 和 Focus 背景层是单独叠在下面的（切换期间先隐藏 400ms 再淡入），否则动画过程中行背景会跟着乱跑。
+- **代码内容对齐原生**：目前支持了行高亮、focus、diff（`++` / `--`）、`warning` 和 `error`，平时写教程对比演进过程基本够用了。
